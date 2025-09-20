@@ -1,0 +1,15 @@
+# Temporary files
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj.user/
+
+# Log files
+*.log
+
+# Cache directories
+tigris_cache/
+
+# Temporary data processing files
+tmp/
+temp/
