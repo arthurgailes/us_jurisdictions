@@ -25,9 +25,7 @@ download_subdivisions <- function(
     combined <- do.call(rbind, all_subdivisions)
 
     processed <- combined %>%
-      select(GEOID, NAME, geometry) %>%
-      mutate(geoid = GEOID, name = NAME) %>%
-      select(geoid, name, geometry)
+      transmute(geoid = GEOID, name = NAME, pct_land = ALAND / (ALAND + AWATER))
 
     output_file <- paste0(
       "data/source/new_england_subdivisions_",

@@ -11,7 +11,12 @@ download_counties <- function(years) {
     counties_data <- counties(year = year, cb = FALSE)
 
     processed <- counties_data %>%
-      select(geoid = GEOID, name = NAME, geometry) %>%
+      transmute(
+        geoid = GEOID,
+        name = NAME,
+        pct_land = ALAND / (ALAND + AWATER),
+        geometry
+      ) %>%
       filter(as.integer(geoid) < 72000)
 
     output_file <- paste0("data/source/counties_", year, ".geojson")

@@ -25,9 +25,7 @@ download_places <- function(years, states = NULL) {
     # Filter out CDPs (like SQL: WHERE name NOT LIKE '%CDP%')
     incorporated <- combined %>%
       filter(!grepl("CDP", NAME)) %>%
-      select(GEOID, NAME, geometry) %>%
-      mutate(geoid = GEOID, name = NAME) %>%
-      select(geoid, name, geometry)
+      transmute(geoid = GEOID, name = NAME, pct_land = ALAND / (ALAND + AWATER))
 
     output_file <- paste0("data/source/incorporated_places_", year, ".geojson")
     st_write(incorporated, output_file, delete_dsn = TRUE)

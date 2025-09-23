@@ -23,9 +23,7 @@ download_ny_municipalities <- function(years) {
 
     # Process subdivisions
     subdivisions_processed <- ny_subdivisions %>%
-      select(GEOID, NAME, geometry) %>%
-      mutate(geoid = GEOID, name = NAME, geo_type = "county_subdivision") %>%
-      select(geoid, name, geo_type, geometry)
+      transmute(geoid = GEOID, name = NAME, pct_land = ALAND / (ALAND + AWATER))
 
     # Combine
     combined <- rbind(places_processed, subdivisions_processed)
