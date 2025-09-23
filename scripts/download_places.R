@@ -29,7 +29,7 @@ download_places <- function(years, states = NULL) {
       mutate(geoid = GEOID, name = NAME) %>%
       select(geoid, name, geometry)
 
-    output_file <- paste0("data/incorporated_places_", year, ".geojson")
+    output_file <- paste0("data/source/incorporated_places_", year, ".geojson")
     st_write(incorporated, output_file, delete_dsn = TRUE)
     cat("Saved", nrow(incorporated), "places to", output_file, "\n")
   }

@@ -9,7 +9,10 @@
 
 # Cache directories
 tigris_cache/
+data/source
+.claude
 
 # Temporary data processing files
 tmp/
 temp/
+.Rproj.user
