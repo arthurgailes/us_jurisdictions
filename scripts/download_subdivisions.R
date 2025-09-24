@@ -1,4 +1,6 @@
 #!/usr/bin/env Rscript
+#' In New England, county subdivisions are the equivalent listings for
+#' incorporated places
 
 library(tigris)
 library(sf)
