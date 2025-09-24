@@ -14,18 +14,21 @@ Rscript scripts/main.R 2023
 Rscript scripts/main.R 2020 2021 2022 2023
 ```
 
+**Interactive::** You can also run this code interactively:
+
+```r
+source("scripts/main.R")
+download_all_jurisdictions(2023)
+```
+
 ## Component Scripts
 
 - `download_places.R` - Incorporated places (excludes CDPs)
 - `download_subdivisions.R` - New England county subdivisions  
 - `download_ny_municipalities.R` - NY places and subdivisions
-- `download_unincorporated_counties.R` - County-level unincorporated areas
+- `download_counties.R` - All counties (for unincorporated areas)
 - `combine_jurisdictions.R` - Merge all jurisdiction types
 
-```bash
-# Run individual components
-Rscript scripts/download_places.R 2023
-```
 
 ## Output
 
@@ -41,19 +44,11 @@ All data saved as GeoJSON in `data/` directory:
 | `name` | Place/subdivision name |
 | `geometry` | Spatial boundaries |
 
-## Potential Issues
-
-- **Network timeouts**: Large states may fail on slow connections
-- **Memory limits**: Processing all states simultaneously may exceed RAM
-- **Data availability**: Not all years available for all geographies
-- **Inconsistent naming**: Place names may vary between years
-- **Overlapping boundaries**: Some jurisdictions may have geographic overlaps
-- **Missing data**: Small places occasionally missing from Census files
 
 ## Requirements
 
 ```r
-install.packages(c("tigris", "sf", "dplyr"))
+install.packages(c("tigris", "sf", "dplyr", "testthat"))
 ```
 
 Requires R 3.3.0+, Git LFS for large files.

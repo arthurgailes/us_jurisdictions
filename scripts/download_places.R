@@ -27,8 +27,13 @@ download_places <- function(years, states = NULL) {
     combined <- do.call(rbind, all_places)
 
     incorporated <- combined %>%
-      filter(!grepl("CDP", NAME)) %>%
-      transmute(geoid = GEOID, name = NAME, pct_land = ALAND / (ALAND + AWATER))
+      filter(!grepl("CDP", NAMELSAD)) %>%
+      transmute(
+        geoid = GEOID,
+        name = NAMELSAD,
+        pct_land = ALAND / (ALAND + AWATER),
+        geo_type = paste0("place_", year)
+      )
 
     output_file <- paste0("data/source/incorporated_places_", year, ".geojson")
     st_write(incorporated, output_file, delete_dsn = TRUE)

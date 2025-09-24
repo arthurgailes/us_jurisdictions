@@ -13,7 +13,7 @@ download_counties <- function(years) {
     processed <- counties_data %>%
       transmute(
         geoid = GEOID,
-        name = NAME,
+        name = NAMELSAD,
         pct_land = ALAND / (ALAND + AWATER),
         geometry
       ) %>%

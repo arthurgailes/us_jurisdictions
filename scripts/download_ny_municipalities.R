@@ -17,15 +17,23 @@ download_ny_municipalities <- function(years) {
     # Process incorporated places
     places_processed <- ny_places %>%
       # villages and Sherill in NY are subject to town jurisdictions
-      filter(!grepl("(CDP)|(village)", NAME) & NAME != 'Sherrill city') %>%
-      transmute(geoid = GEOID, name = NAME, pct_land = ALAND / (ALAND + AWATER))
+      filter(
+        !grepl("(CDP)|(village)", NAMELSAD) & NAMELSAD != 'Sherrill city'
+      ) %>%
+      transmute(
+        geoid = GEOID,
+        name = NAMELSAD,
+        pct_land = ALAND / (ALAND + AWATER),
+        geo_type = paste0("place_", year)
+      )
 
     # Process subdivisions
     subdivisions_processed <- ny_subdivisions %>%
       transmute(
         geoid = GEOID,
-        name = NAME,
-        pct_land = ALAND / (ALAND + AWATER)
+        name = NAMELSAD,
+        pct_land = ALAND / (ALAND + AWATER),
+        geo_type = paste0("county_subdivision_", year)
       ) |>
       filter(grepl("town$", name))
 

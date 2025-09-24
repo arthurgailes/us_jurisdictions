@@ -9,8 +9,9 @@
 
 # Cache directories
 tigris_cache/
-data/source
+data/source/*.geojson
 .claude
+exploration/
 
 # Temporary data processing files
 tmp/

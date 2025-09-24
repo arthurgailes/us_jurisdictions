@@ -27,7 +27,13 @@ download_subdivisions <- function(
     combined <- do.call(rbind, all_subdivisions)
 
     processed <- combined %>%
-      transmute(geoid = GEOID, name = NAME, pct_land = ALAND / (ALAND + AWATER))
+      filter(!grepl("UT$", NAMELSAD)) %>%
+      transmute(
+        geoid = GEOID,
+        name = NAMELSAD,
+        pct_land = ALAND / (ALAND + AWATER),
+        geo_type = paste0("county_subdivision_", year)
+      )
 
     output_file <- paste0(
       "data/source/new_england_subdivisions_",

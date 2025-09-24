@@ -1,0 +1,8 @@
+- i want to build an data github repo for jurisdictions
+- process for creating them is all inside ./refs
+- refs files are from a different project where source data was already in postgres
+- here I want to use r/tigris instead: get source from there, then proceed. see refs/cran_tigris.txt for details
+- scripts should go in ./scripts
+- should be able to process any range of years at once
+- only the completed jurisdiction and municipal boundaries should go in teh repo - source data can always be re-downloaded
+- use git lfs
