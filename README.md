@@ -33,8 +33,8 @@ download_all_jurisdictions(2023)
 ## Output
 
 All data saved as GeoJSON in `data/` directory:
-- `jurisdictions_YYYY.geojson` - Combined final output
-- Component files: `incorporated_places_YYYY.geojson`, etc.
+- `jurisdictions_YYYY.gpkg` - Combined final output
+- Component files: `incorporated_places_YYYY.gpkg`, etc.
 
 ## Data Structure
 
@@ -44,7 +44,6 @@ All data saved as GeoJSON in `data/` directory:
 | `name` | Place/subdivision name |
 | `geometry` | Spatial boundaries |
 
-
 ## Requirements
 
 ```r
@@ -52,3 +51,11 @@ install.packages(c("tigris", "sf", "dplyr", "testthat"))
 ```
 
 Requires R 3.3.0+, Git LFS for large files.
+
+## License
+
+This project is licensed under the MIT License. See the `LICENSE` file for details.
+
+## Future work
+- Calculate pct_land for unincorporated counties
+- Public a block-to-jurisdiction crosswalk

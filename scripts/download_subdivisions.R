@@ -27,7 +27,7 @@ download_subdivisions <- function(
     combined <- do.call(rbind, all_subdivisions)
 
     processed <- combined %>%
-      filter(!grepl("UT$", NAMELSAD)) %>%
+      filter(!grepl("UT$", NAMELSAD), !grepl("00000$", GEOID)) %>%
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
@@ -38,7 +38,7 @@ download_subdivisions <- function(
     output_file <- paste0(
       "data/source/new_england_subdivisions_",
       year,
-      ".geojson"
+      ".gpkg"
     )
     st_write(processed, output_file, delete_dsn = TRUE)
     cat("Saved", nrow(processed), "subdivisions to", output_file, "\n")

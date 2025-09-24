@@ -19,7 +19,7 @@ download_counties <- function(years) {
       ) %>%
       filter(as.integer(geoid) < 72000)
 
-    output_file <- paste0("data/source/counties_", year, ".geojson")
+    output_file <- paste0("data/source/counties_", year, ".gpkg")
     st_write(processed, output_file, delete_dsn = TRUE)
     cat("Saved", nrow(processed), "counties to", output_file, "\n")
   }

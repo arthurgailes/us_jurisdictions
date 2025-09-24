@@ -9,7 +9,7 @@
 
 # Cache directories
 tigris_cache/
-data/source/*.geojson
+data/source/*.gpkg
 .claude
 exploration/
 

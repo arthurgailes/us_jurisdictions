@@ -1,2 +1,2 @@
 # Geographic data files
-*.geojson filter=lfs diff=lfs merge=lfs -text
+*.gpkg filter=lfs diff=lfs merge=lfs -text

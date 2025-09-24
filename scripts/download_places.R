@@ -35,7 +35,7 @@ download_places <- function(years, states = NULL) {
         geo_type = paste0("place_", year)
       )
 
-    output_file <- paste0("data/source/incorporated_places_", year, ".geojson")
+    output_file <- paste0("data/source/incorporated_places_", year, ".gpkg")
     st_write(incorporated, output_file, delete_dsn = TRUE)
     cat("Saved", nrow(incorporated), "places to", output_file, "\n")
   }

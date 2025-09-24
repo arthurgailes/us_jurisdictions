@@ -11,10 +11,10 @@ sf_use_s2(FALSE)
 combine_jurisdictions <- function(years) {
   for (year in years) {
     files <- c(
-      paste0("data/source/incorporated_places_", year, ".geojson"),
-      paste0("data/source/new_england_subdivisions_", year, ".geojson"),
-      paste0("data/source/ny_municipalities_", year, ".geojson"),
-      paste0("data/source/counties_", year, ".geojson")
+      paste0("data/source/incorporated_places_", year, ".gpkg"),
+      paste0("data/source/new_england_subdivisions_", year, ".gpkg"),
+      paste0("data/source/ny_municipalities_", year, ".gpkg"),
+      paste0("data/source/counties_", year, ".gpkg")
     )
 
     if (!all(file.exists(files))) {
@@ -85,15 +85,15 @@ combine_jurisdictions <- function(years) {
     # Write outputs
     muni_path <- file.path(
       "data/tidy",
-      paste0("municipality_", year, ".geojson")
+      paste0("municipality_", year, ".gpkg")
     )
     uninc_path <- file.path(
       "data/tidy",
-      paste0("unincorporated_county_", year, ".geojson")
+      paste0("unincorporated_county_", year, ".gpkg")
     )
     juris_path <- file.path(
       "data/tidy",
-      paste0("jurisdiction_", year, ".geojson")
+      paste0("jurisdiction_", year, ".gpkg")
     )
 
     st_write(municipalities, muni_path, delete_dsn = TRUE, quiet = TRUE)
