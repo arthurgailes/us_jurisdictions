@@ -40,6 +40,10 @@ download_ny_municipalities <- function(years) {
     # Combine
     combined <- rbind(places_processed, subdivisions_processed)
 
+    testthat::expect_true(all(
+      c("geoid", "name", "pct_land", "geo_type") %in% names(combined)
+    ))
+
     output_file <- paste0("data/source/ny_municipalities_", year, ".gpkg")
     st_write(combined, output_file, delete_dsn = TRUE)
     cat("Saved", nrow(combined), "NY municipalities to", output_file, "\n")

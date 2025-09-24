@@ -35,6 +35,10 @@ download_subdivisions <- function(
         geo_type = paste0("county_subdivision_", year)
       )
 
+    testthat::expect_true(all(
+      c("geoid", "name", "pct_land", "geo_type") %in% names(processed)
+    ))
+
     output_file <- paste0(
       "data/source/new_england_subdivisions_",
       year,
