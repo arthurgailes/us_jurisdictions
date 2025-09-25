@@ -23,7 +23,6 @@ download_ny_municipalities <- function(years) {
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
-        pct_land = ALAND / (ALAND + AWATER),
         geo_type = paste0("place_", year)
       )
 
@@ -32,7 +31,6 @@ download_ny_municipalities <- function(years) {
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
-        pct_land = ALAND / (ALAND + AWATER),
         geo_type = paste0("county_subdivision_", year)
       ) |>
       filter(grepl("town$", name))
@@ -41,7 +39,7 @@ download_ny_municipalities <- function(years) {
     combined <- rbind(places_processed, subdivisions_processed)
 
     testthat::expect_true(all(
-      c("geoid", "name", "pct_land", "geo_type") %in% names(combined)
+      c("geoid", "name", "geo_type") %in% names(combined)
     ))
 
     output_file <- paste0("data/source/ny_municipalities_", year, ".gpkg")

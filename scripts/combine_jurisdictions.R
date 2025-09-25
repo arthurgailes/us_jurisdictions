@@ -38,12 +38,16 @@ combine_jurisdictions <- function(years) {
 
     for (shp in list(inc_places, ne_subdivs, ny_munis, counties)) {
       expect_true(all(
-        c("geoid", "name", "pct_land", "geometry") %in% names(shp)
+        c("geoid", "name", "geom") %in% names(shp)
       ))
     }
 
+    # eliminate water area outside of national boundary
+    us <- tigris::nation(resolution = "20m") |> st_union()
+
     municipalities <- bind_rows(inc_places, ne_subdivs, ny_munis) %>%
-      arrange(geoid)
+      arrange(geoid) |>
+      st_intersection(us)
 
     expect_equal(0, anyDuplicated(municipalities$geoid))
 
@@ -53,20 +57,20 @@ combine_jurisdictions <- function(years) {
     muni_union <- sf::st_union(municipalities)
 
     unincorporated_raw <- counties |>
-      mutate(orig_area = as.numeric(st_area(geometry))) |>
+      st_intersection(us) |>
+      mutate(orig_area = as.numeric(st_area(geom))) |>
       st_difference(muni_union) |>
       st_make_valid()
 
     # Remove trivial remainders
-    # TODO - calculate pct_land for unincorporated counties
     unincorporated <- unincorporated_raw |>
-      mutate(diff_area = as.numeric(st_area(geometry))) |>
+      mutate(diff_area = as.numeric(st_area(geom))) |>
       filter(diff_area / orig_area > 0.001) |>
       mutate(
         geoid = geoid,
         name = paste0("Unincorporated ", name),
         geo_type = paste0("unincorporated_county_", year),
-        geometry = geometry,
+        geom = geom,
         .keep = "none"
       )
 

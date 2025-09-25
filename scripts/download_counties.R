@@ -8,19 +8,18 @@ download_counties <- function(years) {
   options(tigris_use_cache = TRUE)
 
   for (year in years) {
-    counties_data <- counties(year = year, cb = FALSE)
+    counties_data <- counties(year = year)
 
     processed <- counties_data %>%
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
-        pct_land = ALAND / (ALAND + AWATER),
         geometry
       ) %>%
       filter(as.integer(geoid) < 72000)
 
     testthat::expect_true(all(
-      c("geoid", "name", "pct_land") %in% names(processed)
+      c("geoid", "name") %in% names(processed)
     ))
 
     output_file <- paste0("data/source/counties_", year, ".gpkg")

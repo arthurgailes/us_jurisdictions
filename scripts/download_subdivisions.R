@@ -31,12 +31,11 @@ download_subdivisions <- function(
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
-        pct_land = ALAND / (ALAND + AWATER),
         geo_type = paste0("county_subdivision_", year)
       )
 
     testthat::expect_true(all(
-      c("geoid", "name", "pct_land", "geo_type") %in% names(processed)
+      c("geoid", "name", "geo_type") %in% names(processed)
     ))
 
     output_file <- paste0(

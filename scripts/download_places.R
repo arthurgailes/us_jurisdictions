@@ -31,12 +31,11 @@ download_places <- function(years, states = NULL) {
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
-        pct_land = ALAND / (ALAND + AWATER),
         geo_type = paste0("place_", year)
       )
 
     testthat::expect_true(all(
-      c("geoid", "name", "pct_land", "geo_type") %in% names(incorporated)
+      c("geoid", "name", "geo_type") %in% names(incorporated)
     ))
 
     output_file <- paste0("data/source/incorporated_places_", year, ".gpkg")

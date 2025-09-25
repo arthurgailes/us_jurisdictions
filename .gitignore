@@ -10,6 +10,8 @@
 # Cache directories
 tigris_cache/
 data/source/*.gpkg
+data/tidy/*
+!data/tidy/jurisdictions_2024.gpkg
 .claude
 exploration/
 
@@ -17,3 +19,4 @@ exploration/
 tmp/
 temp/
 .Rproj.user
+CLAUDE.md
