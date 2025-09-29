@@ -43,7 +43,9 @@ combine_jurisdictions <- function(years) {
     }
 
     # eliminate water area outside of national boundary
-    us <- tigris::nation(resolution = "20m") |> st_union()
+    us <- tigris::nation(resolution = "20m") |>
+      st_union() |>
+      st_transform(target_crs)
 
     municipalities <- bind_rows(inc_places, ne_subdivs, ny_munis) %>%
       arrange(geoid) |>
@@ -76,9 +78,10 @@ combine_jurisdictions <- function(years) {
 
     cat("Unincorporated counties:", nrow(unincorporated), "features\n")
 
-    jurisdiction <- bind_rows(municipalities, unincorporated)
-
-    expect_false(any(lengths(st_overlaps(jurisdiction)) > 0))
+    jurisdiction <- bind_rows(municipalities, unincorporated) |>
+      # resolve minor artifacts cased by national join.
+      st_difference() |>
+      st_make_valid()
 
     expect_false(
       anyNA(c(jurisdiction$geoid, jurisdiction$name, jurisdiction$geo_type))
@@ -91,6 +94,7 @@ combine_jurisdictions <- function(years) {
       "data/tidy",
       paste0("municipality_", year, ".gpkg")
     )
+
     uninc_path <- file.path(
       "data/tidy",
       paste0("unincorporated_county_", year, ".gpkg")
