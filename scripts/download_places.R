@@ -4,14 +4,14 @@ library(tigris)
 library(sf)
 library(dplyr)
 
-new_england_st <- c("09", "23", "25", "33", "36", "44", "50")
+skip_states <- c("09", "23", "25", "33", "34", "36", "42", "44", "50")
 
 download_places <- function(years, states = NULL) {
   states <- tigris::fips_codes |>
     filter(
       !is.na(state_code),
       as.integer(state_code) <= 72,
-      !(state_code %in% new_england_st)
+      !(state_code %in% skip_states)
     ) |>
     pull(state_code) |>
     unique()
@@ -27,7 +27,7 @@ download_places <- function(years, states = NULL) {
     combined <- do.call(rbind, all_places)
 
     incorporated <- combined %>%
-      filter(!grepl("CDP", NAMELSAD)) %>%
+      filter(!grepl("CDP", NAMELSAD, useBytes = TRUE)) %>%
       transmute(
         geoid = GEOID,
         name = NAMELSAD,
