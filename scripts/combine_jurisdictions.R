@@ -13,7 +13,7 @@ combine_jurisdictions <- function(years) {
     files <- c(
       paste0("data/source/incorporated_places_", year, ".gpkg"),
       paste0("data/source/new_england_subdivisions_", year, ".gpkg"),
-      paste0("data/source/ny_municipalities_", year, ".gpkg"),
+      paste0("data/source/mid_atlantic_municipalities_", year, ".gpkg"),
       paste0("data/source/counties_", year, ".gpkg")
     )
 
@@ -25,29 +25,30 @@ combine_jurisdictions <- function(years) {
     cat("\n=== Building jurisdictions for", year, "===\n")
 
     # Read sources
-    inc_places <- st_read(files[1]) %>% st_make_valid()
-    ne_subdivs <- st_read(files[2]) %>% st_make_valid()
-    ny_munis <- st_read(files[3]) %>% st_make_valid()
-    counties <- st_read(files[4]) %>% st_make_valid()
+    inc_places <- st_read(files[1], quiet = TRUE) |> st_make_valid()
+    ne_subdivs <- st_read(files[2], quiet = TRUE) |> st_make_valid()
+    mid_atl_munis <- st_read(files[3], quiet = TRUE) |> st_make_valid()
+    counties <- st_read(files[4], quiet = TRUE) |> st_make_valid()
 
     target_crs <- 4326
     inc_places <- st_transform(inc_places, target_crs)
     ne_subdivs <- st_transform(ne_subdivs, target_crs)
-    ny_munis <- st_transform(ny_munis, target_crs)
+    mid_atl_munis <- st_transform(mid_atl_munis, target_crs)
     counties <- st_transform(counties, target_crs)
 
-    for (shp in list(inc_places, ne_subdivs, ny_munis, counties)) {
+    for (shp in list(inc_places, ne_subdivs, mid_atl_munis, counties)) {
       expect_true(all(
         c("geoid", "name", "geom") %in% names(shp)
       ))
+      expect_true(all(st_is_valid(shp$geom)))
     }
 
     # eliminate water area outside of national boundary
-    us <- tigris::nation(resolution = "20m") |>
+    us <- suppressMessages(tigris::nation(resolution = "20m")) |>
       st_union() |>
       st_transform(target_crs)
 
-    municipalities <- bind_rows(inc_places, ne_subdivs, ny_munis) %>%
+    municipalities <- bind_rows(inc_places, ne_subdivs, mid_atl_munis) %>%
       arrange(geoid) |>
       st_intersection(us)
 
@@ -83,6 +84,10 @@ combine_jurisdictions <- function(years) {
       st_difference() |>
       st_make_valid()
 
+    # simplify to roughly 500k
+    jurisdiction_500k <- st_simplify(jurisdiction, TRUE, dTolerance = 0.0005) |>
+      st_make_valid()
+
     expect_false(
       anyNA(c(jurisdiction$geoid, jurisdiction$name, jurisdiction$geo_type))
     )
@@ -90,23 +95,27 @@ combine_jurisdictions <- function(years) {
     expect_equal(0, anyDuplicated(jurisdiction$geoid))
 
     # Write outputs
-    muni_path <- file.path(
-      "data/tidy",
-      paste0("municipality_", year, ".gpkg")
-    )
-
+    out_dir <- "data/tidy"
+    muni_path <- file.path(out_dir, paste0("municipality_", year, ".gpkg"))
     uninc_path <- file.path(
-      "data/tidy",
+      out_dir,
       paste0("unincorporated_county_", year, ".gpkg")
     )
-    juris_path <- file.path(
-      "data/tidy",
-      paste0("jurisdiction_", year, ".gpkg")
+    juris_path <- file.path(out_dir, paste0("jurisdiction_", year, ".gpkg"))
+    juris_path_500k <- file.path(
+      out_dir,
+      paste0("jurisdiction_simplified_", year, ".gpkg")
     )
 
     st_write(municipalities, muni_path, delete_dsn = TRUE, quiet = TRUE)
     st_write(unincorporated, uninc_path, delete_dsn = TRUE, quiet = TRUE)
     st_write(jurisdiction, juris_path, delete_dsn = TRUE, quiet = TRUE)
+    st_write(
+      jurisdiction_500k,
+      juris_path_500k,
+      delete_dsn = TRUE,
+      quiet = TRUE
+    )
 
     cat(
       "Wrote:\n - ",
