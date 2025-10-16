@@ -1,0 +1,134 @@
+#!/usr/bin/env Rscript
+
+library(glue)
+library(sf)
+library(dplyr)
+library(collapse)
+library(data.table)
+library(tigris)
+library(testthat)
+
+sf::sf_use_s2(FALSE)
+
+# Build a block-to-jurisdiction crosswalk.
+# - Reads saved block centroids (data/source/block_centroids_<block_year>.gpkg)
+# - Reads saved jurisdictions (data/tidy/jurisdiction_<juris_year>.gpkg)
+# - Spatially assigns each block to a jurisdiction using centroid-in-polygon
+# - Writes GPKG to data/tidy/block_jurisdiction_<juris_year>.gpkg
+
+xwalk_block_jurisdiction <- function(block_year = 2020) {
+  # Ensure inputs exist
+  blocks_path <- file.path(
+    "data",
+    "source",
+    paste0("block_centroids_", block_year, ".parquet")
+  )
+  juris_files <- list.files(
+    "data/tidy",
+    pattern = "jurisdiction_simplified_\\d{4}",
+    full.names = TRUE
+  )
+
+  if (!file.exists(blocks_path)) {
+    stop(
+      "Missing ",
+      blocks_path,
+      ". Run scripts/download_block_centroids.R ",
+      "for the desired block year (",
+      block_year,
+      ") first."
+    )
+  }
+  if (!length(juris_files)) {
+    stop(
+      "Missing jurisdiction files. Run scripts/combine_jurisdictions.R ",
+      "for the desired jurisdiction year (",
+      juris_year,
+      ") first."
+    )
+  }
+
+  cat(
+    "\n=== Building block-jurisdiction crosswalk",
+    "using block year",
+    block_year,
+    "===\n"
+  )
+
+  # Read data and ensure consistent CRS
+  blocks <- arrow::read_parquet(
+    blocks_path,
+    col_select = c("geoid", "lon", "lat")
+  ) |>
+    st_as_sf(coords = c("lon", "lat"), crs = 4326)
+
+  bench::system_time({
+    xwalk_init_list <- lapply(
+      juris_files,
+      create_juris_xwalk,
+      blocks = blocks
+    )
+  })
+
+  xwalk_long <- dplyr::bind_rows(xwalk_init_list) |>
+    arrange(geoid)
+
+  xwalk <- xwalk_long |>
+    collapse::pivot(
+      ids = "geoid",
+      names = "geo_type",
+      values = "jurisdiction_id",
+      how = "wider",
+      na.rm = TRUE
+    ) |>
+    rename_with(~ gsub("geoid", paste0("block_", block_year, "_geoid"), .))
+
+  # Basic checks
+  expect_false(any_duplicated(xwalk[[1]]))
+  expect_false(any(is.na(select(xwalk, contains("block")))))
+  expect_lt(fmean(is.na(xwalk)) |> fmean(), 0.01)
+  expect_gt(nrow(xwalk), 7e6)
+  expect_lt(nrow(xwalk), 9e6)
+  expect_gt(fmean(xwalk[[2]] == xwalk[[length(xwalk)]]), 0.9)
+
+  # Write output
+  out_path <- file.path(
+    "data",
+    "tidy",
+    glue("xwalk_block_{block_year}_jurisdiction.csv")
+  )
+  fwrite(xwalk, out_path, quote = TRUE)
+  cat("Wrote ", nrow(xwalk), " rows to ", out_path, "\n", sep = "")
+}
+
+create_juris_xwalk <- function(juris_file, blocks) {
+  juris <- sf::st_read(juris_file, quiet = TRUE)
+
+  juris_year <- stringr::str_extract(juris_file, "\\d{4}")
+
+  # Expect typical fields
+  testthat::expect_true("geoid" %in% names(blocks))
+  testthat::expect_true(all(c("geoid", "name", "geo_type") %in% names(juris)))
+
+  # Spatial join: assign each block centroid to the containing jurisdiction
+  cat(glue("Spatially joining blocks to jurisdictions for {juris_year}...\n"))
+
+  # Use st_intersects because st_join causes memory bloat
+  blk_juris_intersect <- st_intersects(blocks, juris) |> as.data.frame()
+
+  blk_to_juris <- blocks |> st_drop_geometry()
+
+  blk_to_juris <- blk_to_juris[blk_juris_intersect$row.id, ] |>
+    mutate(jurisdiction_id = juris$geoid[blk_juris_intersect$col.id]) |>
+    dplyr::distinct(geoid, .keep_all = TRUE) |>
+    dplyr::mutate(geo_type = paste0("jurisdiction_", juris_year, "_id"))
+
+  return(blk_to_juris)
+}
+
+
+if (!interactive()) {
+  args <- commandArgs(trailingOnly = TRUE)
+  block_year <- if (length(args) == 0) 2020 else as.numeric(args)
+  xwalk_block_jurisdiction(block_year)
+}
