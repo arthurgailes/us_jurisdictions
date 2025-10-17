@@ -37,13 +37,8 @@ test_that("jurisdiction coverage leaves <1% of USA (excluding PR) uncovered", {
     # Build CONUS polygon from states, excluding PR (72), AK (02), HI (15), and territories (>56)
     us <- nation() |> st_transform(4326)
 
-    # Use an equal-area CRS for area calculations (US National Atlas Equal Area)
-    ea_crs <- 2163
-    us_ea <- sf::st_transform(us, ea_crs)
-    j_ea <- sf::st_transform(jurisdiction, ea_crs)
-
-    us_area <- as.numeric(sf::st_area(us_ea))
-    covered_area <- sum(as.numeric(sf::st_area(j_ea)), na.rm = TRUE)
+    us_area <- as.numeric(sf::st_area(us))
+    covered_area <- sum(as.numeric(sf::st_area(jurisdiction)), na.rm = TRUE)
     uncovered_prop <- (us_area - covered_area) / us_area
 
     expect_false(is.na(uncovered_prop))
