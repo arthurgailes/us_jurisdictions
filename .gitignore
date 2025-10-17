@@ -11,7 +11,7 @@
 tigris_cache/
 data/source/
 data/tidy/*
-!data/tidy/jurisdictions_2025.gpkg
+!data/tidy/jurisdiction_*2025.gpkg
 !data/tidy/*.csv
 .claude
 exploration/
@@ -21,4 +21,4 @@ tmp/
 temp/
 .Rproj.user
 CLAUDE.md
-product
+# product
