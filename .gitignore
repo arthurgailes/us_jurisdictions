@@ -3,6 +3,7 @@
 .RData
 .Ruserdata
 *.Rproj.user/
+.vdoc.*
 
 # Log files
 *.log

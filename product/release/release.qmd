@@ -15,6 +15,7 @@ library(ggplot2)
 library(knitr)
 library(ggrepel)
 library(patchwork)
+library(scales)
 
 # Load pre-processed data
 load("release.RData")
@@ -27,16 +28,17 @@ Local governance shapes Americans' daily lives through taxation, zoning (residen
 
 The U.S. Census Bureau provides municipal boundary data through multiple overlapping datasets, but none offers complete coverage of either incorporated municipalities or unincorporated county areas—jurisdictions. The Census Places dataset provides boundaries for incorporated municipalities and census-designated places (CDPs), the latter being unofficial communities that are not incorporated but are recognized by the Census Bureau. These are useful for many purposes but do not typically connote governing power, and they do not cover the entirety of the United States. Furthermore, coverage of incorporated municipalities is incomplete in New England.
 
-In practice, this can mean that policy analysis using Census Places will omit the governing authority responsible for that policy for roughly 30% of the country's population, which lives in unincorporated county areas.
+In practice, this can mean that policy analysis using Census Places will omit the governing authority responsible for that policy for roughly 25% of the country's population, which lives in areas not covered in Places.
 
 
 ### A Comprehensive Solution
 
 The Jurisdictions dataset combines multiple Census geographies to create non-overlapping geographic boundaries covering the United States:
 
-- **Incorporated places** (cities, towns, villages) in most states
-- **County subdivisions** representing incorporated municipalities in New England states (Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, Vermont)
-- **Combined places and subdivisions** in Mid-Atlantic states with complex municipal structures (New York, New Jersey, Pennsylvania)
+- **Municipalities**
+  - **Incorporated places** (cities, towns, villages) in most states
+  - **County subdivisions** representing incorporated municipalities in New England states (Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, Vermont)
+  - **Combined places and subdivisions** in Mid-Atlantic states with complex municipal structures (New York, New Jersey, Pennsylvania)
 - **Unincorporated county areas** calculated by subtracting municipal boundaries from county boundaries
 
 #### Regional Adjustments
@@ -47,77 +49,82 @@ The dataset handles regional variations in municipal governance:
 
 **Mid-Atlantic States**: Combines Census places with county subdivisions in New York, New Jersey, and Pennsylvania to account for their unique governance structures where both places and townships can exercise municipal authority. For example, New York has both incorporated villages (places) and towns (subdivisions) that share governance responsibilities.
 
-```{r jurisdiction-summary}
+In both New England and the Mid-Atlantic States, nearly the entire population lives in incorporated municipalities.
+
+```{r}
+#| label: tbl-jurisdiction-summary
+#| tbl-cap: "2025 U.S. Jurisdiction Types"
+
 kable(
   jurisdiction_summary,
-  caption = "2025 U.S. Jurisdiction Types",
   format.args = list(big.mark = ",")
 )
 ```
 
 
-```{r incorporation-analysis}
+```{r}
+#| label: tbl-incorporation-analysis
+#| tbl-cap: "Incorporated vs. Unincorporated Area Comparison, 2025"
+
+munic_approx <- comma(size_analysis$Count[1], 1000)
+uninc_approx <- comma(size_analysis$Count[2], 1000)
+
 kable(
   size_analysis,
-  caption = "Incorporated vs. Unincorporated Area Comparison",
   format.args = list(big.mark = ",")
 )
 ```
 
-The dataset identifies approximately 21,000 incorporated municipalities and 3,000 unincorporated county areas, depending on the year. This ensures that every location in the United States falls within exactly one jurisdiction with governmental authority over local taxation, zoning, and public safety.
+The dataset identifies approximately `r munic_approx` incorporated municipalities and `r uninc_approx`  unincorporated county areas, depending on the year. This ensures that every location in the United States falls within exactly one jurisdiction with governmental authority over local taxation, zoning, and public safety.
 
-### Population Data from Census Blocks
+### Jurisdiction Population and Block Crosswalks
 
-```{r population-intro, results='asis'}
+The dataset includes population counts derived from 2020 Census block data. This provides accurate population estimates for each jurisdiction, including unincorporated areas that are often difficult to measure using other Census products.
 
-cat(paste0(
-  "The dataset includes population counts derived from ",
-  pop_year,
-  " Census block data. This provides accurate population estimates ",
-  "for each jurisdiction, including unincorporated areas that are often ",
-  "difficult to measure using other Census products.\n\n"
-))
+**Block-to-Jurisdiction Crosswalk**: The population data comes from a spatial crosswalk that assigns each Census block (the smallest Census geographic unit, typically covering a city block) to its containing jurisdiction using centroid-in-polygon methods. This crosswalk enables researchers to:
 
-cat(
-  "**Block-to-Jurisdiction Crosswalk**: The population data comes from a ",
-  "spatial crosswalk that assigns each Census block (the smallest geographic ",
-  "unit, typically covering a city block) to its containing jurisdiction using ",
-  "centroid-in-polygon methods. This crosswalk enables researchers to:\n\n"
-)
+- Aggregate any block-level data (demographics, housing, etc.) to jurisdictions
+- Track population changes within stable jurisdiction boundaries over time
+- Link Census data and administrative records to local governments
+- Create crosswalks from other geometries, such as Census tracts.
 
-cat("- Aggregate any block-level data (demographics, housing, etc.) to jurisdictions\n")
-cat("- Track population changes within stable jurisdiction boundaries over time\n")
-cat("- Link Census microdata and administrative records to local governments\n")
-cat("- Analyze sub-jurisdiction patterns using block-level geography\n\n")
+```{r}
+#| label: tbl-population-totals
+#| tbl-cap: "Total Population by Jurisdiction Type (2020 Census)"
 
-```
-
-```{r population-totals}
 kable(
   population_totals,
-  caption = paste0("Total Population by Jurisdiction Type (", pop_year, " Census)"),
   format.args = list(big.mark = ",")
 )
 
 ```
 
-```{r top-municipalities}
+```{r}
+#| label: tbl-top-municipalities
+#| tbl-cap: "Top 5 Municipalities by Population (2020, rounded to nearest 10,000)"
+
 kable(
   top_municipalities,
-  caption = paste0("Top 5 Municipalities by Population (", pop_year, ", rounded to nearest 10,000)"),
   format.args = list(big.mark = ",")
 )
 
 ```
 
-```{r top-unincorporated}
+```{r}
+#| label: tbl-top-unincorporated
+#| tbl-cap: "Top 5 Unincorporated Counties by Population (2020, rounded to nearest 10,000)"
+
 kable(
   top_unincorporated,
-  caption = paste0("Top 5 Unincorporated Counties by Population (", pop_year, ", rounded to nearest 10,000)"),
   format.args = list(big.mark = ",")
 )
 
 ```
+
+### Example: Montgomery County, MD
+
+The example below shows the complete coverage of jurisdictions in Montgomery County, as distinct from the coverage of Census Places.
+
 
 ```{r sample-map, out.width='100%'}
 
@@ -138,7 +145,7 @@ p_juris <- ggplot(sample_juris) +
     point.padding = 0.1,
     min.segment.length = 0,
     segment.color = "grey40",
-    max.overlaps = 2
+    max.overlaps = 3
   ) +
   scale_fill_manual(
     values = c("TRUE" = "#80b1d3", "FALSE" = "#fdb462"),
@@ -147,7 +154,7 @@ p_juris <- ggplot(sample_juris) +
   ) +
   theme_void() +
   theme(legend.position = "bottom") +
-  labs(title = "Jurisdictions: Montgomery County, MD")
+  labs(title = "Jurisdictions")
 
 # Right: places (CDP vs Incorporated), using grepl on name
 # If your places data uses a different column (e.g. NAMELSAD), replace `name` below accordingly.
@@ -165,21 +172,21 @@ p_places <- ggplot(montgomery_places) +
   ) +
   theme_void() +
   theme(legend.position = "bottom") +
-  labs(title = "Places: Montgomery County, MD")
+  labs(title = "Places")
 
 # Side-by-side
-p_juris + p_places
+p_juris + p_places + labs(caption = "Source: AEI Housing Center")
 ```
 
-### Key Features and Quality Assurance
 
-The dataset standardizes jurisdiction names, Census geographic identifiers (GEOIDs), and geographic boundaries using consistent coordinate reference systems. Processing removes overlapping areas and validates complete territorial coverage. Small remnant polygons (less than 0.1% of original county area) are eliminated to focus on substantial unincorporated areas. Water area outside of the U.S. coastline is also removed. Data validation ensures no duplicate GEOIDs, complete attribute coverage, and topologically valid geometries. 
 
-```{r data-fields}
+```{r}
+#| label: tbl-data-fields
+#| tbl-cap: "Sample Data Structure"
+
 kable(
   sample_data,
-  caption = "Sample Data Structure",
-  col.names = c("GEOID", "Jurisdiction Name", "Census Source Table")
+  col.names = c("GEOID", "Jurisdiction Name", "Census Source Table", "Total Population (2020)")
 )
 ```
 
@@ -207,4 +214,4 @@ The dataset is produced through an automated pipeline that:
 
 ### Open Access and Reproducibility
 
-Data and processing code are available at [https://github.com/arthurgailes/us_jurisdictions](https://github.com/arthurgailes/us_jurisdictions). Documentation includes installation instructions, data dictionaries, and validation tests ensuring reproducible results. The pipeline processes boundary data for any year from 2011 onwards, enabling historical analysis of municipal incorporation patterns and boundary changes. Block-level crosswalks are available for 2010 and 2020 decennial census years.
+Data and processing code are available at [https://github.com/arthurgailes/us_jurisdictions](https://github.com/arthurgailes/us_jurisdictions). Documentation includes installation instructions and validation tests ensuring reproducible results. The data download includes boundary data for any year from 2011 onwards, enabling historical analysis of municipal incorporation patterns and boundary changes. Block-level crosswalks are available for 2010 and 2020 decennial census years.
