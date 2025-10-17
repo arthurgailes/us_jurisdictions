@@ -81,7 +81,7 @@ xwalk_block_jurisdiction <- function(block_year = 2020) {
       how = "wider",
       na.rm = TRUE
     ) |>
-    rename_with(~ gsub("geoid", paste0("block_", block_year, "_geoid"), .))
+    rename_with(~ gsub("geoid", paste0("block_", block_year, "_id"), .))
 
   # Basic checks
   expect_false(any_duplicated(xwalk[[1]]))
