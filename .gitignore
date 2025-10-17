@@ -9,9 +9,10 @@
 
 # Cache directories
 tigris_cache/
-data/source/*.gpkg
+data/source/
 data/tidy/*
-!data/tidy/jurisdictions_2024.gpkg
+!data/tidy/jurisdictions_2025.gpkg
+!data/tidy/*.csv
 .claude
 exploration/
 
