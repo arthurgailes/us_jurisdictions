@@ -1,0 +1,210 @@
+---
+title: "Open-Source Data Release: U.S. Jurisdiction Boundaries with Population Data"
+subtitle: "New open-source dataset supports tax, zoning, and public safety analysis with Census block-level population"
+format:
+  html:
+    embed-resources: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r setup, include=FALSE}
+library(ggplot2)
+library(knitr)
+library(ggrepel)
+library(patchwork)
+
+# Load pre-processed data
+load("release.RData")
+
+```
+
+Local governance shapes Americans' daily lives through taxation, zoning (residential and commercial), and public safety. This governance is most commonly delivered by jurisdictions—incorporated municipalities and unincorporated county areas. However, the U.S. Census Bureau, which produces geographic data for administrative boundaries across the United States, does not provide a unified boundary file covering jurisdictions. The U.S. Jurisdictions open-source data release addresses this gap for researchers.
+
+### The value of the Jurisdictions dataset
+
+The U.S. Census Bureau provides municipal boundary data through multiple overlapping datasets, but none offers complete coverage of either incorporated municipalities or unincorporated county areas—jurisdictions. The Census Places dataset provides boundaries for incorporated municipalities and census-designated places (CDPs), the latter being unofficial communities that are not incorporated but are recognized by the Census Bureau. These are useful for many purposes but do not typically connote governing power, and they do not cover the entirety of the United States. Furthermore, coverage of incorporated municipalities is incomplete in New England.
+
+In practice, this can mean that policy analysis using Census Places will omit the governing authority responsible for that policy for roughly 30% of the country's population, which lives in unincorporated county areas.
+
+
+### A Comprehensive Solution
+
+The Jurisdictions dataset combines multiple Census geographies to create non-overlapping geographic boundaries covering the United States:
+
+- **Incorporated places** (cities, towns, villages) in most states
+- **County subdivisions** representing incorporated municipalities in New England states (Connecticut, Maine, Massachusetts, New Hampshire, Rhode Island, Vermont)
+- **Combined places and subdivisions** in Mid-Atlantic states with complex municipal structures (New York, New Jersey, Pennsylvania)
+- **Unincorporated county areas** calculated by subtracting municipal boundaries from county boundaries
+
+#### Regional Adjustments
+
+The dataset handles regional variations in municipal governance:
+
+**New England States**: Uses county subdivisions (MCDs) instead of Census places because New England towns and townships are the primary municipal units, even though many lack traditional "place" status in Census data. These subdivisions have full municipal powers including taxation, zoning, and public safety.
+
+**Mid-Atlantic States**: Combines Census places with county subdivisions in New York, New Jersey, and Pennsylvania to account for their unique governance structures where both places and townships can exercise municipal authority. For example, New York has both incorporated villages (places) and towns (subdivisions) that share governance responsibilities.
+
+```{r jurisdiction-summary}
+kable(
+  jurisdiction_summary,
+  caption = "2025 U.S. Jurisdiction Types",
+  format.args = list(big.mark = ",")
+)
+```
+
+
+```{r incorporation-analysis}
+kable(
+  size_analysis,
+  caption = "Incorporated vs. Unincorporated Area Comparison",
+  format.args = list(big.mark = ",")
+)
+```
+
+The dataset identifies approximately 21,000 incorporated municipalities and 3,000 unincorporated county areas, depending on the year. This ensures that every location in the United States falls within exactly one jurisdiction with governmental authority over local taxation, zoning, and public safety.
+
+### Population Data from Census Blocks
+
+```{r population-intro, results='asis'}
+
+cat(paste0(
+  "The dataset includes population counts derived from ",
+  pop_year,
+  " Census block data. This provides accurate population estimates ",
+  "for each jurisdiction, including unincorporated areas that are often ",
+  "difficult to measure using other Census products.\n\n"
+))
+
+cat(
+  "**Block-to-Jurisdiction Crosswalk**: The population data comes from a ",
+  "spatial crosswalk that assigns each Census block (the smallest geographic ",
+  "unit, typically covering a city block) to its containing jurisdiction using ",
+  "centroid-in-polygon methods. This crosswalk enables researchers to:\n\n"
+)
+
+cat("- Aggregate any block-level data (demographics, housing, etc.) to jurisdictions\n")
+cat("- Track population changes within stable jurisdiction boundaries over time\n")
+cat("- Link Census microdata and administrative records to local governments\n")
+cat("- Analyze sub-jurisdiction patterns using block-level geography\n\n")
+
+```
+
+```{r population-totals}
+kable(
+  population_totals,
+  caption = paste0("Total Population by Jurisdiction Type (", pop_year, " Census)"),
+  format.args = list(big.mark = ",")
+)
+
+```
+
+```{r top-municipalities}
+kable(
+  top_municipalities,
+  caption = paste0("Top 5 Municipalities by Population (", pop_year, ", rounded to nearest 10,000)"),
+  format.args = list(big.mark = ",")
+)
+
+```
+
+```{r top-unincorporated}
+kable(
+  top_unincorporated,
+  caption = paste0("Top 5 Unincorporated Counties by Population (", pop_year, ", rounded to nearest 10,000)"),
+  format.args = list(big.mark = ",")
+)
+
+```
+
+```{r sample-map, out.width='100%'}
+
+# Left: jurisdictions (unchanged logic)
+p_juris <- ggplot(sample_juris) +
+  geom_sf(
+    aes(fill = grepl("unincorporated", geo_type)),
+    color = "white",
+    size = 0.1
+  ) +
+  geom_sf(data = sample_county, fill = NA, color = "black", size = 0.5) +
+  geom_text_repel(
+    data = subset(sample_juris, !grepl("unincorporated", geo_type)),
+    stat = "sf_coordinates",
+    aes(label = name, geometry = geom),
+    size = 2.8,
+    box.padding = 0.2,
+    point.padding = 0.1,
+    min.segment.length = 0,
+    segment.color = "grey40",
+    max.overlaps = 2
+  ) +
+  scale_fill_manual(
+    values = c("TRUE" = "#80b1d3", "FALSE" = "#fdb462"),
+    labels = c("FALSE" = "Incorporated", "TRUE" = "Unincorporated"),
+    name = ""
+  ) +
+  theme_void() +
+  theme(legend.position = "bottom") +
+  labs(title = "Jurisdictions: Montgomery County, MD")
+
+# Right: places (CDP vs Incorporated), using grepl on name
+# If your places data uses a different column (e.g. NAMELSAD), replace `name` below accordingly.
+p_places <- ggplot(montgomery_places) +
+  geom_sf(
+    aes(fill = grepl("CDP", name)),
+    color = "white",
+    size = 0.1
+  ) +
+  geom_sf(data = sample_county, fill = NA, color = "black", size = 0.5) +
+  scale_fill_manual(
+    values = c("TRUE" = "#80b1d3", "FALSE" = "#fdb462"),
+    labels = c("FALSE" = "Incorporated place", "TRUE" = "CDP"),
+    name = ""
+  ) +
+  theme_void() +
+  theme(legend.position = "bottom") +
+  labs(title = "Places: Montgomery County, MD")
+
+# Side-by-side
+p_juris + p_places
+```
+
+### Key Features and Quality Assurance
+
+The dataset standardizes jurisdiction names, Census geographic identifiers (GEOIDs), and geographic boundaries using consistent coordinate reference systems. Processing removes overlapping areas and validates complete territorial coverage. Small remnant polygons (less than 0.1% of original county area) are eliminated to focus on substantial unincorporated areas. Water area outside of the U.S. coastline is also removed. Data validation ensures no duplicate GEOIDs, complete attribute coverage, and topologically valid geometries. 
+
+```{r data-fields}
+kable(
+  sample_data,
+  caption = "Sample Data Structure",
+  col.names = c("GEOID", "Jurisdiction Name", "Census Source Table")
+)
+```
+
+### Applications for Policy Research
+
+Jurisdictions standardize analysis of local tax and zoning policy inside and outside cities. Researchers can now study tax policy variations across all local governments, including unincorporated areas often excluded from municipal studies. Likewise, research into zoning and land-use restrictions can incorporate unincorporated areas. Importantly, the Jurisdictions dataset places these analyses at the level of the governing authority that can change the policies in question.
+
+The AEI Housing Center currently uses the Jurisdictions dataset in the following products:
+
+* [Residential Year Built and Land Use Map](https://heat.aeihousingcenter.org/toolkit/year_built_map)
+* [Livable Urban Villages](https://heat.aeihousingcenter.org/toolkit/luv_map) 
+* [Job and New Construction Growth](https://heat.aeihousingcenter.org/toolkit/nc) 
+
+
+### Technical Implementation
+
+The dataset is produced through an automated pipeline that:
+
+1. **Downloads boundary data** from the Census Bureau via the tigris R package for any year from 2011 onwards
+2. **Combines regional geographies** following the rules described above for New England and Mid-Atlantic states
+3. **Calculates unincorporated areas** using geometric difference operations to subtract all municipal boundaries from county boundaries
+4. **Downloads Census block data** from decennial censuses (2010, 2020) including centroids and population counts
+5. **Creates spatial crosswalks** that assign blocks to jurisdictions using efficient spatial join algorithms
+6. **Validates output** with automated tests checking for overlaps, gaps, and data quality issues
+
+### Open Access and Reproducibility
+
+Data and processing code are available at [https://github.com/arthurgailes/us_jurisdictions](https://github.com/arthurgailes/us_jurisdictions). Documentation includes installation instructions, data dictionaries, and validation tests ensuring reproducible results. The pipeline processes boundary data for any year from 2011 onwards, enabling historical analysis of municipal incorporation patterns and boundary changes. Block-level crosswalks are available for 2010 and 2020 decennial census years.
