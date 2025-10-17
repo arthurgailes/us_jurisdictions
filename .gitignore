@@ -21,4 +21,8 @@ tmp/
 temp/
 .Rproj.user
 CLAUDE.md
-# product
+
+# Product files
+product/release/*
+!product/release/*.R
+!product/release/*.qmd
