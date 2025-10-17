@@ -80,11 +80,16 @@ download_block_counts <- function(years) {
     }
 
     counts <- collapse::rowbind(count_list) |>
+      collapse::roworder(GEOID) |>
       collapse::fcompute(
         block_yr_id = GEOID,
         pop_yr = as.numeric(P1_001N)
       ) |>
       dplyr::rename_with(~ gsub("_yr", paste0("_", year), .))
+
+    testthat::expect_equal(anyDuplicated(counts[[1]]), 0)
+    testthat::expect_false(anyNA(counts[[1]]))
+    testthat::expect_equal(nrow(counts), 8e6, tolerance = 0.05)
 
     arrow::write_parquet(
       counts,
