@@ -1,9 +1,10 @@
 ---
-title: "Open-Source Data Release: U.S. Jurisdiction Boundaries with Population Data"
-subtitle: "New open-source dataset supports tax, zoning, and public safety analysis with Census block-level population"
+#title: "Open-Source Data Release: U.S. Jurisdiction Boundaries with Population Data"
+subtitle: "New open-source dataset supports tax, zoning, and public safety analysis with Census block-level population."
 format:
   html:
     embed-resources: true
+    minimal: true
 execute:
   echo: false
   warning: false
@@ -197,8 +198,8 @@ Jurisdictions standardize analysis of local tax and zoning policy inside and out
 The AEI Housing Center currently uses the Jurisdictions dataset in the following products:
 
 * [Residential Year Built and Land Use Map](https://heat.aeihousingcenter.org/toolkit/year_built_map)
-* [Livable Urban Villages](https://heat.aeihousingcenter.org/toolkit/luv_map) 
-* [Job and New Construction Growth](https://heat.aeihousingcenter.org/toolkit/nc) 
+* [Livable Urban Villages](https://heat.aeihousingcenter.org/toolkit/luv_map)
+* [Job and New Construction Growth](https://heat.aeihousingcenter.org/toolkit/nc)
 
 
 ### Technical Implementation
