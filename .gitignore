@@ -27,3 +27,6 @@ CLAUDE.md
 product/release/*
 !product/release/*.R
 !product/release/*.qmd
+# Large product outputs (zip export, map workspace)
+product/export/
+product/map/
