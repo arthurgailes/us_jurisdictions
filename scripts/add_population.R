@@ -23,7 +23,11 @@ add_population <- function(block_year = 2020) {
   block_xwalk <- update_blocks(block_year)
 
   # Find all jurisdiction years
-  juris_cols <- grep("juris", names(block_xwalk), value = TRUE)
+  juris_cols <- grep(
+    "^jurisdiction_\\d{4}_id$",
+    names(block_xwalk),
+    value = TRUE
+  )
 
   juris_pop_list <- lapply(juris_cols, summarize_juris, df = block_xwalk)
 

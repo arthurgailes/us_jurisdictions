@@ -7,8 +7,8 @@ source("scripts/download_subdivisions.R")
 source("scripts/download_mid_atl_municipalities.R")
 source("scripts/download_counties.R")
 source("scripts/combine_jurisdictions.R")
-source("scripts/download_block_data.R")
-source("scripts/xwalk_block_jurisdiction")
+source("scripts/download_block_data_v2.R")
+source("scripts/xwalk_block_jurisdiction_v2.R")
 source("scripts/add_population.R")
 
 download_all_jurisdictions <- function(years, block_years = c(2010, 2020)) {
@@ -45,7 +45,7 @@ download_all_jurisdictions <- function(years, block_years = c(2010, 2020)) {
     download_block_counts(block_year)
 
     cat("  - Creating block-to-jurisdiction crosswalk...\n")
-    xwalk_block_jurisdiction(block_year)
+    xwalk_block_jurisdiction_v2(block_year)
 
     cat("  - Adding population counts to jurisdictions...\n")
     add_population(block_year)
