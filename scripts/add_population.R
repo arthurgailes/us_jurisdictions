@@ -81,8 +81,8 @@ summarize_juris <- function(n, df) {
   sum_cols <- grep("pop", names(df), value = TRUE)
   juris_pop <- df |>
     collapse::fgroup_by(c(n)) |>
-    collapse::fsummarise(dplyr::across(sum_cols, collapse::fsum)) |>
-    collapse::fmutate(dplyr::across(sum_cols, collapse::replace_na)) |>
+    collapse::fsummarise(across(sum_cols, collapse::fsum)) |>
+    collapse::fmutate(across(sum_cols, collapse::replace_na)) |>
     dplyr::filter(!is.na(.data[[n]]), !.data[[n]] == "")
 
   return(juris_pop)
