@@ -30,3 +30,6 @@ product/release/*
 # Large product outputs (zip export, map workspace)
 product/export/
 product/map/
+
+# Pipeline checkpoints
+data/intermed/
