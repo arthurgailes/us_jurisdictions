@@ -319,16 +319,18 @@ assign_blocks <- function(blocks, blocks_shrunk, blocks_point, juris) {
   )
 
   # Test each block only against the jurisdiction holding its interior
-  # point; querying all jurisdictions repeats the costly polygon test for
-  # every overlapping bounding box
+  # point, with the jurisdiction first so its large polygon is prepared once
   is_covered <- rep(FALSE, nrow(blocks))
   testable <- !is.na(point_juris) & !sf::st_is_empty(blocks_shrunk)
-  for (juris_row in unique(point_juris[testable])) {
-    block_rows <- which(testable & point_juris == juris_row)
-    covered_hits <- suppressMessages(
-      sf::st_covered_by(blocks_shrunk[block_rows], juris[juris_row, ])
-    )
-    is_covered[block_rows] <- lengths(covered_hits) > 0
+  juris_geom <- sf::st_geometry(juris)
+  rows_by_juris <- split(which(testable), point_juris[testable])
+  for (juris_row in names(rows_by_juris)) {
+    block_rows <- rows_by_juris[[juris_row]]
+    covered_hits <- suppressMessages(sf::st_covers(
+      juris_geom[as.integer(juris_row)],
+      blocks_shrunk[block_rows]
+    ))
+    is_covered[block_rows[covered_hits[[1]]]] <- TRUE
   }
 
   covered <- dplyr::tibble(
