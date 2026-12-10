@@ -6,7 +6,7 @@ source("scripts/download_places.R")
 source("scripts/download_subdivisions.R")
 source("scripts/download_mid_atl_municipalities.R")
 source("scripts/download_counties.R")
-source("scripts/combine_jurisdictions.R")
+source("scripts/combine_jurisdictions_v3.R")
 source("scripts/download_block_data_v2.R")
 source("scripts/xwalk_block_jurisdiction_v2.R")
 source("scripts/add_population.R")
@@ -32,7 +32,7 @@ download_all_jurisdictions <- function(years, block_years = c(2010, 2020)) {
   download_counties(years)
 
   cat("Combining all jurisdictions...\n")
-  combine_jurisdictions(years)
+  combine_jurisdictions_v3(years)
 
   # Step 2: Download block-level data (for decennial years only)
   cat("\n=== PHASE 2: Block-Level Data ===\n")

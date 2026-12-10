@@ -12,7 +12,8 @@ source("scripts/download_block_data_v2.R")
 
 # Build a block-to-jurisdiction crosswalk from full-resolution geometry.
 # - Reads block polygons saved by scripts/download_block_data_v2.R
-# - Reads full-resolution jurisdictions (data/tidy/jurisdiction_<year>.gpkg)
+# - Reads full-resolution, unclipped jurisdictions
+#   (data/intermed/jurisdiction_unclipped_<year>.gpkg)
 # - Assigns each block to the jurisdiction holding the largest share of its
 #   area; jurisdiction_<year>_share is that share of the block's total area
 # - Writes data/tidy/xwalk_block_<block_year>_jurisdiction.csv (wide) and
@@ -35,13 +36,14 @@ xwalk_block_jurisdiction_v2 <- function(
   out_dir = file.path("data", "tidy"),
   resume = FALSE
 ) {
+  # Unclipped legal boundaries, so shoreline blocks keep their jurisdiction
   juris_files <- list.files(
-    file.path("data", "tidy"),
-    pattern = "^jurisdiction_\\d{4}\\.gpkg$",
+    file.path("data", "intermed"),
+    pattern = "^jurisdiction_unclipped_\\d{4}\\.gpkg$",
     full.names = TRUE
   )
   if (!length(juris_files)) {
-    stop("Missing jurisdiction files. Run combine_jurisdictions.R first.")
+    stop("Missing jurisdiction files. Run combine_jurisdictions_v3.R first.")
   }
   juris_years <- as.integer(
     stringr::str_extract(basename(juris_files), "\\d{4}")
@@ -175,8 +177,8 @@ xwalk_block_jurisdiction_v2 <- function(
     split_by_year$split_blocks[split_by_year$jurisdiction_year == block_year]
   )
   expect_lt(split_same_year / nrow(xwalk), 1e-3)
-  # Land blocks outside every jurisdiction come from the national-boundary
-  # clip in combine_jurisdictions.R, not from water
+  # Jurisdictions are unclipped, so land blocks outside every one point to a
+  # gap in the source boundaries
   cat("Unassigned blocks with land area, by jurisdiction year:\n")
   print(as.data.frame(
     unassigned_land[, .(blocks = sum(blocks)), by = juris_year][
@@ -362,8 +364,8 @@ assign_blocks <- function(blocks, blocks_shrunk, blocks_point, juris) {
     dplyr::filter(piece_rank == 1) |>
     dplyr::select(block_id, jurisdiction_id, share)
 
-  # Blocks touching no jurisdiction: water, or land lost to the national
-  # boundary clip in combine_jurisdictions.R
+  # Blocks touching no jurisdiction: water beyond county lines, or gaps in
+  # the source boundaries
   unassigned_ids <- setdiff(candidates$block_id, candidate_assigned$block_id)
   unassigned <- dplyr::tibble(
     block_id = unassigned_ids,
