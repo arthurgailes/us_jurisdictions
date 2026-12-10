@@ -32,7 +32,7 @@ combine_jurisdictions <- function(years) {
 
     target_crs <- 4326
     inc_places <- st_transform(inc_places, target_crs)
-    ne_subdivs <- st_transform(ne_subdivs, target_crs) 
+    ne_subdivs <- st_transform(ne_subdivs, target_crs)
     mid_atl_munis <- st_transform(mid_atl_munis, target_crs)
     counties <- st_transform(counties, target_crs)
 
@@ -44,21 +44,13 @@ combine_jurisdictions <- function(years) {
     }
 
     # eliminate water area outside of national boundary
-    # us <- suppressMessages(tigris::nation()) |>
-    #   st_union() |>
-    #   st_transform(target_crs)
+    us <- suppressMessages(tigris::nation(resolution = "20m")) |>
+      st_union() |>
+      st_transform(target_crs)
 
     municipalities <- bind_rows(inc_places, ne_subdivs, mid_atl_munis) %>%
-      arrange(geoid)  
-      
-    municipalities <- municipalities |> 
-      mutate(chunk_id = ntile(row_number(), 10)) |> 
-      group_split(chunk_id) |>
-      progress_map(function(data) {
-        land <- erase_water(data, year = year)
-        return(land)
-        }) |>
-      bind_rows()
+      arrange(geoid) |>
+      st_intersection(us)
 
     expect_equal(0, anyDuplicated(municipalities$geoid))
 
@@ -68,7 +60,7 @@ combine_jurisdictions <- function(years) {
     muni_union <- sf::st_union(municipalities)
 
     unincorporated_raw <- counties |>
-      erase_water() |>
+      st_intersection(us) |>
       mutate(orig_area = as.numeric(st_area(geom))) |>
       st_difference(muni_union) |>
       st_make_valid()
