@@ -75,10 +75,18 @@ combine_jurisdiction_year <- function(year, land) {
       st_transform(4326)
   })
 
+  # Every Puerto Rico place is statistical (zona urbana, comunidad), like a
+  # CDP; the 78 municipios are the local governments, so each is one
+  # municipality and PR has no unincorporated area
+  is_pr_county <- startsWith(sources$counties$geoid, "72")
+  pr_municipios <- sources$counties[is_pr_county, ] |>
+    mutate(geo_type = paste0("municipio_", year))
+
   municipalities <- bind_rows(
-    sources$places,
+    sources$places |> filter(!startsWith(geoid, "72")),
     sources$new_england,
-    sources$mid_atlantic
+    sources$mid_atlantic,
+    pr_municipios
   ) |>
     arrange(geoid)
   expect_equal(0, anyDuplicated(municipalities$geoid))
@@ -87,7 +95,7 @@ combine_jurisdiction_year <- function(year, land) {
   # Unincorporated county = county minus the union of municipalities
   muni_union <- st_union(municipalities)
 
-  unincorporated_raw <- sources$counties |>
+  unincorporated_raw <- sources$counties[!is_pr_county, ] |>
     mutate(county_land_area = as.numeric(st_area(land_part(geom, land)))) |>
     st_difference(muni_union) |>
     st_make_valid()

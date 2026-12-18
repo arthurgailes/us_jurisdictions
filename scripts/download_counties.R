@@ -16,7 +16,8 @@ download_counties <- function(years) {
         name = NAMELSAD,
         geometry
       ) %>%
-      filter(as.integer(geoid) < 72000)
+      # Keep Puerto Rico: its municipios are its local governments
+      filter(as.integer(geoid) < 73000)
 
     testthat::expect_true(all(
       c("geoid", "name") %in% names(processed)
