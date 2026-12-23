@@ -1,6 +1,5 @@
 import os
 import zipfile
-from datetime import datetime
 from pathlib import Path
 
 def create_downloadable_zip():
@@ -18,9 +17,8 @@ def create_downloadable_zip():
     # Create export directory if it doesn't exist
     export_dir.mkdir(parents=True, exist_ok=True)
     
-    # Create zip filename with timestamp
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    zip_filename = f"geo_jurisdiction_data_{timestamp}.zip"
+    # Versioned name for the public download; v1 was the October 2025 release
+    zip_filename = "US Jurisdictions Data AEI v2.zip"
     zip_path = export_dir / zip_filename
     
     # Check if tidy directory exists
@@ -28,9 +26,9 @@ def create_downloadable_zip():
         print(f"Error: Directory '{tidy_dir}' does not exist!")
         return
     
-    # Get all files in tidy directory
-    files_to_zip = list(tidy_dir.glob("*"))
-    files_to_zip = [f for f in files_to_zip if f.is_file()]
+    # Boundaries and block crosswalks only; map tiles (.pmtiles, .fgb) and QC
+    # summaries in data/tidy are not part of the download
+    files_to_zip = sorted(tidy_dir.glob("*.gpkg")) + sorted(tidy_dir.glob("xwalk_*.csv"))
     
     if not files_to_zip:
         print(f"No files found in '{tidy_dir}'")
